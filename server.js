@@ -27,7 +27,7 @@ const httpServer = app.listen(port, () => {
   console.log(`PeerJS + Twilio TURN + Chat WS running on port ${port}`);
 });
 
-const chatWss = new WebSocketServer({ server: httpServer, path: '/chat' });
+const chatWss = new WebSocketServer({ noServer: true });
 chatWss.on('connection', ws => {
   ws.on('message', raw => {
     const msgStr = raw.toString();
@@ -35,6 +35,14 @@ chatWss.on('connection', ws => {
       if (c !== ws && c.readyState === 1) c.send(msgStr);
     });
   });
+});
+
+httpServer.on('upgrade', (request, socket, head) => {
+  if (request.url === '/chat') {
+    chatWss.handleUpgrade(request, socket, head, ws => {
+      chatWss.emit('connection', ws, request);
+    });
+  }
 });
 
 const peerServer = ExpressPeerServer(httpServer, {
