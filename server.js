@@ -4,16 +4,8 @@ const { ExpressPeerServer } = require('peer');
 const app = express();
 const port = process.env.PORT || 9000;
 
-app.use(express.json({ limit: '5mb' }));
-app.use((req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') return res.sendStatus(200);
-  next();
-});
-
 app.get('/turn', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
   try {
     const sid = process.env.TWILIO_SID;
     const token = process.env.TWILIO_TOKEN;
@@ -30,26 +22,8 @@ app.get('/turn', async (req, res) => {
   }
 });
 
-let sseClients = [];
-app.get('/chat-stream', (req, res) => {
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Connection', 'keep-alive');
-  res.flushHeaders();
-  sseClients.push(res);
-  req.on('close', () => {
-    sseClients = sseClients.filter(c => c !== res);
-  });
-});
-
-app.post('/chat', (req, res) => {
-  const payload = JSON.stringify(req.body);
-  sseClients.forEach(c => c.write(`data: ${payload}\n\n`));
-  res.json({ ok: true });
-});
-
 const httpServer = app.listen(port, () => {
-  console.log(`PeerJS + Twilio TURN + SSE Chat running on port ${port}`);
+  console.log(`PeerJS + Twilio TURN running on port ${port}`);
 });
 
 const peerServer = ExpressPeerServer(httpServer, {
