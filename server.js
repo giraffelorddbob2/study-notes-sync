@@ -1,5 +1,6 @@
 const express = require('express');
 const { ExpressPeerServer } = require('peer');
+const { WebSocketServer } = require('ws');
 
 const app = express();
 const port = process.env.PORT || 9000;
@@ -23,7 +24,17 @@ app.get('/turn', async (req, res) => {
 });
 
 const httpServer = app.listen(port, () => {
-  console.log(`PeerJS + Twilio TURN server running on port ${port}`);
+  console.log(`PeerJS + Twilio TURN + Chat WS running on port ${port}`);
+});
+
+const chatWss = new WebSocketServer({ server: httpServer, path: '/chat' });
+chatWss.on('connection', ws => {
+  ws.on('message', raw => {
+    const msgStr = raw.toString();
+    chatWss.clients.forEach(c => {
+      if (c !== ws && c.readyState === 1) c.send(msgStr);
+    });
+  });
 });
 
 const peerServer = ExpressPeerServer(httpServer, {
